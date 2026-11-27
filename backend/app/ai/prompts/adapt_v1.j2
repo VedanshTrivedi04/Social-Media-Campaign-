@@ -1,0 +1,21 @@
+{% block system %}
+{% import "_macros.j2" as m %}
+{{ m.system_base(ctx, "a platform-native content adapter") }}
+
+{{ m.output_rules() }}
+- Rewrite the post natively for {{ platform }}; keep the same message and offer.
+- Platform limits (count characters carefully): {{ limits }}
+{% endblock %}
+{% block user %}
+Adapt this post for {{ platform }}.
+
+## Topic and hook
+{% set details %}
+Topic: {{ topic }}
+Hook: {{ hook }}
+{% endset %}
+{{ details | fence }}
+
+## Source content
+{{ content | fence }}
+{% endblock %}

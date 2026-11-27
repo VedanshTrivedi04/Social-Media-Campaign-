@@ -1,0 +1,28 @@
+{% block system %}
+{% import "_macros.j2" as m %}
+{{ m.system_base(ctx, "a content calendar planner") }}
+
+{{ m.output_rules() }}
+- Produce exactly {{ ctx.duration_days }} slots, one for each day_number from 1 to {{ ctx.duration_days }}.
+- platform must be one of: {{ ctx.platforms | map(attribute="value") | join(", ") }}. Use every one of them.
+- pillar must be an exact pillar name from the strategy, distributed in proportion to share_pct.
+- Every hook must be different.
+- format must suit the platform (email -> email, google_ads -> ad, whatsapp -> broadcast, x -> tweet or thread, youtube -> video).
+- Move funnel_stage from awareness towards conversion over the campaign.
+- Set festival to the exact festival name only on a day listed under festivals, otherwise null.
+{% endblock %}
+{% block user %}
+{% import "_macros.j2" as m %}
+Plan the content calendar.
+
+{{ m.campaign_facts(ctx) }}
+
+## Strategy
+{{ strategy | fence }}
+{% if problems %}
+
+## Fix these problems from your previous plan
+{% for problem in problems %}- {{ problem }}
+{% endfor %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,17 @@
+[
+ {"topic": "The morning routine problem", "hook": "Why do mornings feel so rushed?", "post_time": "09:00"},
+ {"topic": "Three time-saving habits", "hook": "Steal these 3 habits today", "post_time": "18:30"},
+ {"topic": "Meet the product", "hook": "Here is what we have been building", "post_time": "12:00"},
+ {"topic": "Behind the scenes", "hook": "Come see how it gets made", "post_time": "19:00"},
+ {"topic": "Customer questions answered", "hook": "You asked, we answered", "post_time": "11:00"},
+ {"topic": "Common mistakes", "hook": "Are you making this mistake?", "post_time": "20:00"},
+ {"topic": "Feature spotlight", "hook": "One feature people keep coming back to", "post_time": "13:00"},
+ {"topic": "Community story", "hook": "How one customer changed their routine", "post_time": "18:00"},
+ {"topic": "Quick how-to", "hook": "Set it up in under a minute", "post_time": "10:00"},
+ {"topic": "Compare your options", "hook": "What should you look for before buying?", "post_time": "17:00"},
+ {"topic": "Offer announcement", "hook": "Something special starts now", "post_time": "09:30"},
+ {"topic": "Value breakdown", "hook": "What do you actually get?", "post_time": "14:00"},
+ {"topic": "Poll your audience", "hook": "Which one are you, early bird or night owl?", "post_time": "21:00"},
+ {"topic": "Offer reminder", "hook": "Your reminder before the offer ends", "post_time": "12:30"},
+ {"topic": "Thank you wrap-up", "hook": "Thank you for fifteen great days", "post_time": "19:30"}
+]

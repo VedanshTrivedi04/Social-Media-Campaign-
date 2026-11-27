@@ -1,0 +1,106 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Brand / primary — Indigo-violet */
+    --primary-50: 226 100% 97%;
+    --primary-100: 226 100% 94%;
+    --primary-200: 228 96% 89%;
+    --primary-500: 239 84% 67%;
+    --primary-600: 243 75% 59%;
+    --primary-700: 245 58% 51%;
+    --primary-foreground: 0 0% 100%;
+
+    /* Accent — Coral */
+    --accent-50: 356 100% 97%;
+    --accent-500: 351 95% 71%;
+    --accent-600: 350 89% 60%;
+    --accent-700: 347 77% 41%;
+    --accent-foreground: 0 0% 100%;
+
+    /* Secondary accent — Teal */
+    --teal-50: 166 76% 97%;
+    --teal-500: 173 80% 40%;
+    --teal-600: 175 84% 32%;
+    --teal-700: 175 77% 26%;
+
+    /* Neutrals — Slate */
+    --background: 210 40% 98%;
+    --surface: 0 0% 100%;
+    --surface-muted: 210 40% 96%;
+    --border: 214 32% 91%;
+    --border-strong: 213 27% 84%;
+    --text: 222 47% 11%;
+    --text-muted: 215 19% 35%;
+    --text-subtle: 215 20% 65%;
+
+    /* Status */
+    --success: 142 76% 36%;
+    --success-text: 142 72% 29%;
+    --success-bg: 138 76% 97%;
+    --warning: 32 95% 44%;
+    --warning-text: 32 95% 32%;
+    --warning-bg: 48 100% 96%;
+    --danger: 0 72% 51%;
+    --danger-text: 0 74% 42%;
+    --danger-bg: 0 86% 97%;
+    --info: 221 83% 53%;
+    --info-text: 224 76% 48%;
+    --info-bg: 214 100% 97%;
+
+    /* Gradients */
+    --gradient-brand: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #ec4899 100%);
+    --gradient-soft: linear-gradient(135deg, #eef2ff 0%, #fdf2f8 100%);
+
+    /* Platform colours */
+    --platform-instagram: 340 75% 54%;
+    --platform-facebook: 214 89% 52%;
+    --platform-linkedin: 210 90% 40%;
+    --platform-x: 222 47% 11%;
+    --platform-youtube: 0 100% 50%;
+    --platform-whatsapp: 142 70% 49%;
+    --platform-email: 239 84% 67%;
+    --platform-google-ads: 45 96% 50%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    font-family: 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-text text-body antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: 'Plus Jakarta Sans', 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-primary-500 ring-offset-2 ring-offset-background;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

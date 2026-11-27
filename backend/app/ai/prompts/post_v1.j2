@@ -1,0 +1,39 @@
+{% block system %}
+{% import "_macros.j2" as m %}
+{{ m.system_base(ctx, "a social media copywriter and creative director") }}
+
+{{ m.output_rules() }}
+- captions: exactly three, with styles short, medium and story.
+- ctas: exactly three distinct calls to action.
+- hashtags: each starts with # and has no spaces.
+- creative_brief: concrete enough for a designer to produce the creative.
+- script: required for reel and video formats, otherwise null.
+- Platform limits for {{ slot.platform }}: {{ limits }}
+{% endblock %}
+{% block user %}
+{% import "_macros.j2" as m %}
+{% if field %}Rewrite only the "{{ field }}" part of this post.{% else %}Write this post.{% endif %}
+
+{{ m.campaign_facts(ctx) }}
+
+## Strategy summary
+{{ strategy_summary | fence }}
+
+## Calendar slot
+- Day {{ slot.day_number }}, {{ slot.platform }}, format {{ slot.format }}, funnel stage {{ slot.funnel_stage }}
+{% if slot.festival %}- Occasion: {{ slot.festival }}
+{% endif %}
+{% set details %}
+Pillar: {{ slot.pillar }}
+Topic: {{ slot.topic }}
+Hook: {{ slot.hook }}
+{% endset %}
+{{ details | fence }}
+{% if current %}
+
+## Current content
+{{ current | fence }}
+{% endif %}
+{{- m.voice(ctx) }}
+{{- m.instructions_block(instructions) }}
+{% endblock %}

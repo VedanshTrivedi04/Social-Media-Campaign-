@@ -1,0 +1,142 @@
+name: campaign-planner
+
+# Every app service runs the same image. Only `api` builds it: several services building
+# one tag in parallel fails with "image already exists".
+x-app: &app
+  image: campaign-planner-api:local
+  pull_policy: never
+  # Later files win, so anything in backend/.env overrides the local defaults.
+  env_file:
+    - path: ./backend/compose.defaults.env
+    - path: ./backend/.env
+      required: false
+  # `environment` beats env_file: only the addresses of the compose services belong here.
+  environment:
+    DATABASE_URL: postgresql+asyncpg://planner:planner@postgres:5432/planner
+    REDIS_URL: redis://redis:6379/0
+    S3_ENDPOINT: http://minio:9000
+    S3_PUBLIC_ENDPOINT: http://localhost:${MINIO_PORT:-9000}
+    S3_BUCKET: planner
+    S3_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+    S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+
+services:
+  api:
+    <<: *app
+    pull_policy: build
+    build:
+      context: ./backend
+      target: runtime
+    ports: ["${API_PORT:-8000}:8000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      minio-init: { condition: service_completed_successfully }
+
+  worker:
+    <<: *app
+    command: >
+      celery -A app.workers.celery_app worker -l info
+      -Q generation,interactive,media,default --concurrency ${WORKER_CONCURRENCY:-4}
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.workers.celery_app inspect ping -d celery@$$HOSTNAME"]
+      interval: 30s
+      timeout: 15s
+      retries: 5
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      minio-init: { condition: service_completed_successfully }
+
+  beat:
+    <<: *app
+    command: celery -A app.workers.celery_app beat -l info --schedule /tmp/celerybeat-schedule
+    healthcheck:
+      disable: true
+    depends_on:
+      redis: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: planner
+      POSTGRES_PASSWORD: planner
+      POSTGRES_DB: planner
+    ports: ["127.0.0.1:${POSTGRES_PORT:-5433}:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U planner -d planner"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:7.2-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports: ["127.0.0.1:${REDIS_PORT:-6380}:6379"]
+    volumes: ["redisdata:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+
+  minio:
+    # Docker Hub no longer serves minio/minio; override MINIO_IMAGE to use another build.
+    image: ${MINIO_IMAGE:-cgr.dev/chainguard/minio:latest}
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+    ports:
+      - "127.0.0.1:${MINIO_PORT:-9000}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes: ["miniodata:/data"]
+
+  minio-init:
+    <<: *app
+    command: python -m app.scripts.init_bucket
+    healthcheck:
+      disable: true
+    depends_on: [minio]
+
+  # ---- test profile ---------------------------------------------------------
+  postgres-test:
+    profiles: [test]
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: planner
+      POSTGRES_PASSWORD: planner
+      POSTGRES_DB: planner_test
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U planner -d planner_test"]
+      interval: 2s
+      retries: 30
+
+  redis-test:
+    profiles: [test]
+    image: redis:7.2-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 30
+
+  test:
+    profiles: [test]
+    build:
+      context: ./backend
+      target: dev
+    image: campaign-planner-test:local
+    volumes: ["./backend:/app"]
+    environment:
+      APP_ENV: test
+      TEST_DATABASE_URL: postgresql+asyncpg://planner:planner@postgres-test:5432/planner_test
+      TEST_REDIS_URL: redis://redis-test:6379/15
+    depends_on:
+      postgres-test: { condition: service_healthy }
+      redis-test: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  redisdata:
+  miniodata:

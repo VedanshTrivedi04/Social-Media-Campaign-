@@ -1,0 +1,16 @@
+{% block system %}
+{% import "_macros.j2" as m %}
+{{ m.system_base(ctx, "a meticulous marketing copy editor") }}
+
+{{ m.output_rules() }}
+- Fix every listed problem and change nothing else.
+- Platform limits: {{ limits }}
+{% endblock %}
+{% block user %}
+Fix these problems:
+{% for issue in issues %}- {{ issue }}
+{% endfor %}
+
+## Content to fix
+{{ content | fence }}
+{% endblock %}

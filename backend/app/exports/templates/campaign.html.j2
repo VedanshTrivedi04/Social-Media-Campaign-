@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ data.campaign_name }}</title>
+<style>
+  @page { size: A4; margin: 18mm 14mm;
+          @bottom-right { content: counter(page) " / " counter(pages); font-size: 8pt; color: #666; } }
+  body { font-family: "Noto Sans", "Noto Sans Devanagari", "DejaVu Sans", sans-serif;
+         font-size: 9.5pt; line-height: 1.45; color: #1f2937; }
+  h1 { font-size: 26pt; margin: 0 0 4mm; color: {{ accent }}; }
+  h2 { font-size: 15pt; color: {{ accent }}; border-bottom: 1.5pt solid {{ accent }}; padding-bottom: 1mm; }
+  h3 { font-size: 10.5pt; margin: 4mm 0 1mm; }
+  .page { break-before: page; }
+  .cover { padding-top: 60mm; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border: 0.5pt solid #d1d5db; padding: 1.5mm 2mm; text-align: left; vertical-align: top; }
+  th { background: {{ accent }}; color: #fff; }
+  .muted { color: #6b7280; }
+  .box { white-space: pre-wrap; overflow-wrap: anywhere; }
+  p, li, td { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<section class="cover">
+  <p class="muted">{{ data.brand_name }}</p>
+  <h1>{{ data.campaign_name }}</h1>
+  {% if data.strategy %}<p>{{ data.strategy.tagline }}</p>{% endif %}
+  <p>{{ data.start_date.strftime('%d %b %Y') }} to {{ data.end_date.strftime('%d %b %Y') }}<br>
+     Objective: {{ data.objective }}<br>
+     Budget: ₹{{ "{:,}".format(data.budget_inr) }}<br>
+     Platforms: {{ data.platforms | join(', ') }}</p>
+</section>
+
+<section class="page">
+  <h2>Strategy</h2>
+  {% if data.strategy %}{% set s = data.strategy %}
+  <h3>Big idea</h3><p>{{ s.big_idea }}</p>
+  <h3>Positioning</h3><p>{{ s.positioning }}</p>
+  <h3>Messages by audience</h3>
+  <ul>{% for m in s.personas_messages %}<li><b>{{ m.persona }}:</b> {{ m.key_message }}</li>{% endfor %}</ul>
+  <h3>Content pillars</h3>
+  <table><tr><th>Pillar</th><th>Share</th><th>Description</th></tr>
+  {% for p in s.pillars %}<tr><td>{{ p.name }}</td><td>{{ p.share_pct }}%</td><td>{{ p.description }}</td></tr>{% endfor %}</table>
+  <h3>Funnel plan</h3>
+  <table><tr><th>Stage</th><th>Days</th><th>Goal</th><th>Tactics</th></tr>
+  {% for f in s.funnel_phases %}<tr><td>{{ f.stage.value }}</td><td>{{ f.days }}</td><td>{{ f.goal }}</td><td>{{ f.tactics | join('; ') }}</td></tr>{% endfor %}</table>
+  <h3>Platform mix</h3>
+  <table><tr><th>Platform</th><th>Role</th><th>Posts</th><th>Budget</th></tr>
+  {% for m in s.platform_mix %}<tr><td>{{ m.platform }}</td><td>{{ m.role }}</td><td>{{ m.posts_count }}</td><td>{{ m.budget_pct }}%</td></tr>{% endfor %}</table>
+  <h3>KPIs</h3>
+  <ul>{% for k in s.kpis %}<li>{{ k.metric }}: {{ k.target }} {{ k.unit }}</li>{% endfor %}</ul>
+  <h3>Risks</h3><ul>{% for r in s.risks %}<li>{{ r }}</li>{% endfor %}</ul>
+  <h3>Assumptions</h3><ul>{% for a in s.assumptions %}<li>{{ a }}</li>{% endfor %}</ul>
+  {% else %}<p>No strategy has been generated yet.</p>{% endif %}
+</section>
+
+<section class="page">
+  <h2>Content calendar</h2>
+  <table>
+    <tr><th>Day</th><th>Date and time</th><th>Platform</th><th>Format</th><th>Topic</th><th>Status</th></tr>
+    {% for p in data.posts %}
+    <tr><td>{{ p.day }}</td><td>{{ p.date.strftime('%d %b') }} {{ p.time.strftime('%H:%M') }}</td>
+        <td>{{ p.platform }}</td><td>{{ p.format }}</td><td>{{ p.topic }}</td><td>{{ p.status }}</td></tr>
+    {% endfor %}
+  </table>
+</section>
+
+{% for p in data.posts %}
+<section class="page">
+  <h2>Day {{ p.day }}: {{ p.topic }}</h2>
+  <p class="muted">{{ p.date.strftime('%d %b %Y') }} {{ p.time.strftime('%H:%M') }} IST · {{ p.platform }} · {{ p.format }} · {{ p.pillar }} · {{ p.stage }}{% if p.score is not none %} · score {{ p.score }}{% endif %}</p>
+  <h3>Hook</h3><p>{{ p.hook }}</p>
+  {% if p.captions %}
+    <h3>Captions</h3>
+    {% for c in p.captions %}<p class="box"><b>{{ c.style }}:</b> {{ c.text }}</p>{% endfor %}
+    <h3>Calls to action</h3><ul>{% for c in p.ctas %}<li>{{ c.text }}</li>{% endfor %}</ul>
+    <h3>Hashtags</h3><p>{{ p.hashtags | join(' ') }}</p>
+  {% else %}<p>Content has not been generated yet.</p>{% endif %}
+  {% if p.creative_brief %}
+    <h3>Creative brief</h3>
+    <p>{{ p.creative_brief.concept }}<br>Layout: {{ p.creative_brief.layout }}<br>
+       Text on image: {{ p.creative_brief.text_on_image }}<br>
+       Colours: {{ p.creative_brief.colors | join(', ') }}</p>
+  {% endif %}
+  {% if p.script %}
+    <h3>Video script ({{ p.script.duration_sec }} s)</h3>
+    <table><tr><th>Shot</th><th>Visual</th><th>Voiceover</th><th>On-screen text</th></tr>
+    {% for s in p.script.scenes %}<tr><td>{{ s.shot }}</td><td>{{ s.visual }}</td><td>{{ s.voiceover }}</td><td>{{ s.on_screen_text }}</td></tr>{% endfor %}</table>
+  {% endif %}
+</section>
+{% endfor %}
+</body>
+</html>

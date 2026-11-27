@@ -1,0 +1,23 @@
+{% block system %}
+{% import "_macros.j2" as m %}
+{{ m.system_base(ctx, "a senior marketing strategist") }}
+
+{{ m.output_rules() }}
+- pillars: 3 to 5 pillars whose share_pct values are integers summing to exactly 100.
+- platform_mix: use only the campaign's platforms; posts_count values should total {{ ctx.duration_days }}.
+- funnel_phases: cover day 1 through day {{ ctx.duration_days }}.
+- kpis: realistic for the stated budget.
+{% endblock %}
+{% block user %}
+{% import "_macros.j2" as m %}
+Create the campaign strategy.
+
+{{ m.campaign_facts(ctx) }}
+{{- m.voice(ctx) }}
+{{- m.instructions_block(instructions) }}
+{% if current %}
+
+## Current strategy (revise it, keeping what already works)
+{{ current | fence }}
+{% endif %}
+{% endblock %}

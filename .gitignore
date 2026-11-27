@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+backend/.env
+frontend/.env
+.coverage
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+node_modules/
+dist/
+frontend/coverage/
+frontend/playwright-report/
+frontend/test-results/
+*.log

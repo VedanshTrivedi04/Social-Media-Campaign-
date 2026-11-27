@@ -1,0 +1,27 @@
+{
+  "captions": [
+    {"style": "short", "text": "Mornings made simpler. Tap to see how."},
+    {"style": "medium", "text": "A calmer morning starts the night before. Here are the small changes that help, and where our product fits in."},
+    {"style": "story", "text": "Last week a customer told us their mornings used to start with a scramble. One small change gave them ten quiet minutes. Here is what they did."}
+  ],
+  "ctas": [
+    {"text": "Shop the range", "type": "shop"},
+    {"text": "Save this for tomorrow", "type": "save"},
+    {"text": "Tell us your routine in the comments", "type": "comment"}
+  ],
+  "hashtags": ["#EverydayWins", "#SmartRoutines", "#MadeInIndia"],
+  "creative_brief": {
+    "concept": "Warm morning light on a tidy kitchen counter",
+    "layout": "Product centred with headline across the top third",
+    "colors": ["#0F766E", "#FDE68A"],
+    "text_on_image": "Mornings made simpler",
+    "visual_references": ["Natural light flat lay"]
+  },
+  "script": {
+    "duration_sec": 20,
+    "scenes": [
+      {"shot": "Close-up", "visual": "Alarm clock ringing", "voiceover": "Rushed again?", "on_screen_text": "Rushed again?"},
+      {"shot": "Wide", "visual": "Calm kitchen with product", "voiceover": "Make mornings simpler.", "on_screen_text": "Made for your everyday"}
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "campaign_name": "Everyday Wins",
+  "big_idea": "Small daily choices that make routines easier",
+  "tagline": "Made for your everyday",
+  "positioning": "A practical, trustworthy choice for busy people in urban India",
+  "personas_messages": [{"persona": "Busy professional", "key_message": "Saves you time every morning"}],
+  "pillars": [
+    {"name": "Education", "description": "Useful tips and how-tos", "share_pct": 40},
+    {"name": "Product", "description": "Features and real use cases", "share_pct": 35},
+    {"name": "Community", "description": "Customer stories and questions", "share_pct": 25}
+  ],
+  "funnel_phases": [
+    {"stage": "awareness", "days": "1-5", "goal": "Reach new people", "tactics": ["Short reels", "Relatable hooks"]},
+    {"stage": "consideration", "days": "6-10", "goal": "Build trust", "tactics": ["Carousels", "FAQs"]},
+    {"stage": "conversion", "days": "11-15", "goal": "Drive purchases", "tactics": ["Offer posts", "Reminders"]}
+  ],
+  "platform_mix": [{"platform": "instagram", "role": "Primary reach", "posts_count": 15, "budget_pct": 100}],
+  "kpis": [
+    {"metric": "Reach", "target": "50000", "unit": "accounts"},
+    {"metric": "Engagement rate", "target": "4", "unit": "percent"}
+  ],
+  "hashtag_strategy": {"branded": ["#EverydayWins"], "niche": ["#SmartRoutines"], "broad": ["#MadeInIndia"]},
+  "posting_frequency": "One post per day",
+  "risks": ["Creative fatigue in the second week"],
+  "assumptions": ["Product is in stock for the full campaign"]
+}

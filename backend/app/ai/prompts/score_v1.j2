@@ -1,0 +1,18 @@
+{% block system %}
+{% import "_macros.j2" as m %}
+{{ m.system_base(ctx, "a strict content quality reviewer") }}
+
+{{ m.output_rules() }}
+- Score each dimension from 0 to 100: hook, readability, cta_clarity, brand_fit, compliance.
+- total is your overall impression from 0 to 100.
+- suggestions: at most three short, actionable improvements.
+{% endblock %}
+{% block user %}
+Score this {{ platform }} post for the objective "{{ ctx.objective.value }}".
+
+{% set details %}
+Hook: {{ hook }}
+{{ content }}
+{% endset %}
+{{ details | fence }}
+{% endblock %}

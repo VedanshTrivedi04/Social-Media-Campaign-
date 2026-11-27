@@ -1,0 +1,10 @@
+{
+  "InstagramVariant": {"caption": "Mornings made simpler. Save this for later.", "hashtags": ["#EverydayWins", "#SmartRoutines"]},
+  "FacebookVariant": {"text": "A calmer morning starts with one small change. Which one will you try?", "link_headline": "Make mornings simpler"},
+  "LinkedInVariant": {"text": "Routines shape how a workday starts. Here is one practical change our customers found useful.", "hashtags": ["#Productivity"]},
+  "XVariant": {"tweets": ["Rushed mornings? Try one small change.", "Prep the night before and keep essentials in one place."]},
+  "YouTubeVariant": {"title": "Make your mornings simpler", "description": "A short walkthrough of small habits that save time.", "tags": ["morning routine", "productivity"]},
+  "WhatsAppVariant": {"message": "Good morning! Here is a quick tip to save ten minutes today.", "button_text": "See the tip"},
+  "EmailVariant": {"subject": ["A simpler morning starts here", "Ten quiet minutes, every day"], "preview_text": "One small change worth trying", "body": "Hello,\n\nHere is a small habit that can make mornings calmer.\n\nWarm regards"},
+  "GoogleAdsVariant": {"headlines": ["Simpler Mornings", "Made For Everyday", "Shop The Range"], "descriptions": ["Practical products for calmer mornings. Explore the range today.", "Small changes that save time. See what fits your routine."]}
+}
