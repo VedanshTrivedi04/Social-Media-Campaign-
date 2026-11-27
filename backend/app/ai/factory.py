@@ -3,21 +3,44 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from app.ai.adapters.base import ProviderAdapter
-from app.ai.adapters.claude import ClaudeAdapter
-from app.ai.adapters.gemini import GeminiAdapter
-from app.ai.adapters.groq import GroqAdapter
-from app.ai.adapters.openai import OpenAIAdapter
 from app.ai.client import LLMClient
 from app.ai.fake import FakeLLMClient
 from app.ai.tracing import DatabaseRecorder, LangfuseTracer
 from app.core.config import Provider, Settings
 from app.db.session import SessionFactory
 
+
+# Each vendor SDK is imported only when its provider is configured. Together they cost
+# tens of megabytes per process, which matters on small instances.
+def _claude(settings: Settings) -> ProviderAdapter:
+    from app.ai.adapters.claude import ClaudeAdapter
+
+    return ClaudeAdapter(settings)
+
+
+def _openai(settings: Settings) -> ProviderAdapter:
+    from app.ai.adapters.openai import OpenAIAdapter
+
+    return OpenAIAdapter(settings)
+
+
+def _gemini(settings: Settings) -> ProviderAdapter:
+    from app.ai.adapters.gemini import GeminiAdapter
+
+    return GeminiAdapter(settings)
+
+
+def _groq(settings: Settings) -> ProviderAdapter:
+    from app.ai.adapters.groq import GroqAdapter
+
+    return GroqAdapter(settings)
+
+
 _ADAPTERS: dict[Provider, Callable[[Settings], ProviderAdapter]] = {
-    "claude": ClaudeAdapter,
-    "openai": OpenAIAdapter,
-    "gemini": GeminiAdapter,
-    "groq": GroqAdapter,
+    "claude": _claude,
+    "openai": _openai,
+    "gemini": _gemini,
+    "groq": _groq,
 }
 
 

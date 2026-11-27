@@ -47,7 +47,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", case_sensitive=False)
 
     # --- runtime ---
-    app_env: Literal["dev", "test", "prod"] = "dev"
+    # "staging" is for a public deployment that is still being tested: every security
+    # requirement applies, but billing, email delivery and live models are optional.
+    app_env: Literal["dev", "test", "staging", "prod"] = "dev"
     debug: bool = False
     log_level: str = "INFO"
     api_base_url: str = "http://localhost:8000"
@@ -199,6 +201,10 @@ class Settings(BaseSettings):
         return self.app_env == "prod"
 
     @property
+    def is_public(self) -> bool:
+        return self.app_env in ("staging", "prod")
+
+    @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
@@ -252,8 +258,8 @@ class Settings(BaseSettings):
         }
         return costs[job_type]
 
-    def production_problems(self) -> list[str]:
-        """Reasons this configuration must not serve production traffic."""
+    def security_problems(self) -> list[str]:
+        """Reasons this configuration must not be reachable from the internet."""
         problems: list[str] = []
         if self.debug:
             problems.append("DEBUG must be false")
@@ -262,10 +268,17 @@ class Settings(BaseSettings):
             problems.append("JWT_SECRET must be a unique value of at least 32 characters")
         if not self.cookie_secure:
             problems.append("COOKIE_SECURE must be true")
-        if self.llm_mode != "live":
-            problems.append("LLM_MODE must be 'live'")
         if DEV_S3_CREDENTIAL in (self.s3_access_key, self.s3_secret_key.get_secret_value()):
             problems.append("S3_ACCESS_KEY/S3_SECRET_KEY must not use development defaults")
+        if "*" in self.cors_origin_list:
+            problems.append("CORS_ORIGINS must not contain '*'")
+        return problems
+
+    def production_problems(self) -> list[str]:
+        """Reasons this configuration must not serve production traffic."""
+        problems = self.security_problems()
+        if self.llm_mode != "live":
+            problems.append("LLM_MODE must be 'live'")
         required = {
             "RAZORPAY_KEY_ID": self.razorpay_key_id,
             "RAZORPAY_KEY_SECRET": self.razorpay_key_secret.get_secret_value(),
@@ -295,14 +308,14 @@ class Settings(BaseSettings):
         else:
             required["RESEND_API_KEY"] = self.resend_api_key.get_secret_value()
         problems.extend(f"{name} is required" for name, value in required.items() if not value)
-        if "*" in self.cors_origin_list:
-            problems.append("CORS_ORIGINS must not contain '*'")
         return problems
 
     @model_validator(mode="after")
     def validate_runtime(self) -> Settings:
-        if self.is_prod and (problems := self.production_problems()):
-            raise ValueError("Refusing to start in production: " + "; ".join(problems))
+        if self.is_public:
+            problems = self.production_problems() if self.is_prod else self.security_problems()
+            if problems:
+                raise ValueError(f"Refusing to start in {self.app_env}: " + "; ".join(problems))
         return self
 
 

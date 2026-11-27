@@ -180,6 +180,8 @@ nothing about model quality.
 
 ## Production
 
+To deploy on Render and Vercel, follow [DEPLOYMENT.md](../DEPLOYMENT.md).
+
 The app refuses to start with `APP_ENV=prod` if `DEBUG` is on, secrets are missing or
 default, `LLM_MODE` is not `live`, cookies are not secure, or email would go to the console.
 
@@ -234,6 +236,13 @@ Choices made where the specification did not settle a point.
 - The reaper also fails jobs left queued for 60 minutes.
 
 **Security and platform**
+- `APP_ENV=staging` is for a public test deployment: unique secrets, secure cookies and no
+  debug are enforced, while billing, email delivery and live models stay optional.
+- The frontend host proxies `/api` to the backend, so the refresh cookie stays
+  `SameSite=Lax` and first-party.
+- With `RUN_WORKER_IN_WEB=true` one container forks the web server and the worker from a
+  single preloaded app, to fit in 512 MB. If either exits, the container exits.
+- API responses are sent with `Cache-Control: no-store`.
 - Uploads go to a staging key; confirm verifies the bytes and copies them to the final key,
   so a still-valid upload URL cannot replace a confirmed file.
 - The scraper allows only ports 80 and 443 and connects to the address it vetted.

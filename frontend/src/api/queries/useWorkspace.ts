@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { API_BASE_URL, apiClient, unwrap } from '@/api/client';
+import { API_BASE_URL, apiClient, refreshAccessToken, unwrap } from '@/api/client';
 import { friendlyErrorMessage, isUpgradeError } from '@/api/errors';
 import { queryKeys } from '@/api/queries/queryKeys';
 import type { components } from '@/api/schema';
@@ -281,30 +281,60 @@ export function useRestorePostVersionMutation(postId: string, campaignId?: strin
   });
 }
 
+const EXPORT_POLL_MS = 2000;
+const EXPORT_MAX_POLLS = 90;
+
+async function requestExport(url: string): Promise<Response> {
+  const send = () => {
+    const token = useAuthStore.getState().accessToken;
+    const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+    return fetch(url, { credentials: 'include', headers });
+  };
+  const response = await send();
+  return response.status === 401 && (await refreshAccessToken()) ? send() : response;
+}
+
+/** A slow PDF is rendered by a background job; wait for it and return its file URL. */
+async function waitForExportJob(jobId: string): Promise<string> {
+  for (let attempt = 0; attempt < EXPORT_MAX_POLLS; attempt += 1) {
+    const job = await unwrap(
+      apiClient.GET('/api/v1/jobs/{job_id}', { params: { path: { job_id: jobId } } }),
+    );
+    if (job.status === 'succeeded' && job.download_url) return job.download_url;
+    if (job.status === 'failed' || job.status === 'cancelled') break;
+    await new Promise((resolve) => setTimeout(resolve, EXPORT_POLL_MS));
+  }
+  throw new Error('Export failed. Please try again.');
+}
+
+function saveLink(href: string, filename: string) {
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
 export async function downloadCampaignExport(
   campaignId: string,
   format: 'csv' | 'xlsx' | 'pdf' | 'ics',
   filenameBase: string,
 ) {
-  const token = useAuthStore.getState().accessToken;
-  const res = await fetch(
+  const res = await requestExport(
     `${API_BASE_URL}/api/v1/campaigns/${campaignId}/export?format=${format}`,
-    {
-      credentials: 'include',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    },
   );
   if (!res.ok) {
     throw new Error(`Export failed (${res.status})`);
   }
-  const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${filenameBase}.${format}`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  if (res.status === 202) {
+    const { job_id: jobId } = (await res.json()) as { job_id: string };
+    // The storage URL is cross-origin and already sends a download disposition.
+    saveLink(await waitForExportJob(jobId), `${filenameBase}.${format}`);
+  } else {
+    const url = URL.createObjectURL(await res.blob());
+    saveLink(url, `${filenameBase}.${format}`);
+    URL.revokeObjectURL(url);
+  }
   trackEvent('export_downloaded', { format });
 }

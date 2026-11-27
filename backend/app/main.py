@@ -42,7 +42,7 @@ def create_app(settings: Settings | None = None, resources: Resources | None = N
         app.state.resources = resources
     install_error_handlers(app)
     # The last middleware added is the outermost.
-    app.add_middleware(SecurityHeadersMiddleware, hsts=config.is_prod)
+    app.add_middleware(SecurityHeadersMiddleware, hsts=config.is_public)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=config.cors_origin_list,

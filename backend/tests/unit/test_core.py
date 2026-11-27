@@ -75,6 +75,41 @@ def test_production_refuses_to_boot(override: dict[str, Any], message: str) -> N
         Settings(_env_file=None, **(PRODUCTION | override))
 
 
+STAGING: dict[str, Any] = {
+    "app_env": "staging",
+    "jwt_secret": "y" * 44,
+    "s3_access_key": "real",
+    "s3_secret_key": "real-secret",
+    "cors_origins": "https://app.example.com",
+}
+
+
+def test_staging_boots_without_billing_email_or_live_models() -> None:
+    settings = Settings(_env_file=None, **STAGING, llm_mode="fake", email_backend="console")
+    assert settings.is_public and not settings.is_prod
+
+
+@pytest.mark.parametrize(
+    ("override", "message"),
+    [
+        ({"debug": True}, "DEBUG"),
+        ({"jwt_secret": "dev-only-insecure-jwt-secret-change-me-0123456789"}, "JWT_SECRET"),
+        ({"cookie_secure": False}, "COOKIE_SECURE"),
+        ({"s3_secret_key": "minioadmin"}, "S3_ACCESS_KEY"),
+        ({"cors_origins": "*"}, "CORS_ORIGINS"),
+    ],
+)
+def test_staging_still_enforces_security(override: dict[str, Any], message: str) -> None:
+    with pytest.raises(ValidationError, match=f"staging.*{message}"):
+        Settings(_env_file=None, **(STAGING | override))
+
+
+async def test_api_responses_are_never_cacheable(world: World) -> None:
+    api = await world.call("GET", "/health", status=200)
+    assert api.headers["cache-control"] == "no-store"
+    assert "cache-control" not in (await world.client.get("/docs")).headers
+
+
 def test_settings_helpers() -> None:
     settings = Settings(_env_file=None, **PRODUCTION)
     assert settings.model_for("claude", "strong") == "m1"

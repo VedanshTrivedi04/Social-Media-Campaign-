@@ -1,0 +1,122 @@
+# Render Blueprint: the API (with the worker inside it) and a Key Value instance, both free.
+# Render dashboard > New > Blueprint > this repository. See DEPLOYMENT.md.
+#
+# `sync: false` values are secrets or per-account settings: Render asks for them when the
+# Blueprint is first applied. They are never stored in this file.
+
+services:
+  - type: web
+    name: campaign-planner-api
+    runtime: docker
+    # Use the same region as the key value store, close to your Supabase project.
+    region: singapore
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: bash app/scripts/render_start.sh
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: commit
+    envVars:
+      # ---- runtime
+      - key: APP_ENV
+        value: staging
+      - key: RUN_WORKER_IN_WEB
+        value: "true"
+      - key: WORKER_CONCURRENCY
+        value: "1"
+      # Requests only arrive through Render's proxy, so trust its forwarded client address.
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"
+      - key: FRONTEND_URL
+        sync: false # https://<your-app>.vercel.app
+      - key: CORS_ORIGINS
+        sync: false # same value as FRONTEND_URL
+      - key: API_BASE_URL
+        sync: false # https://<this-service>.onrender.com
+
+      # ---- data
+      - key: EXTERNAL_DATABASE_URL
+        sync: false # Supabase "Session pooler" connection string
+      - key: DB_POOL_SIZE
+        value: "3"
+      - key: DB_MAX_OVERFLOW
+        value: "2"
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: campaign-planner-redis
+          property: connectionString
+
+      # ---- auth
+      - key: JWT_SECRET
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: GOOGLE_CLIENT_ID
+        sync: false # leave blank to keep Google sign-in off
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
+        sync: false # https://<your-app>.vercel.app/api/v1/auth/google/callback
+
+      # ---- email: "console" prints verification links to the Render logs (testing only)
+      - key: EMAIL_BACKEND
+        value: console
+
+      # ---- LLM (Groq)
+      - key: LLM_MODE
+        value: live
+      - key: LLM_PRIMARY
+        value: groq
+      - key: LLM_FALLBACK
+        value: ""
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL_STRONG
+        value: openai/gpt-oss-120b
+      - key: GROQ_MODEL_FAST
+        value: openai/gpt-oss-20b
+      - key: GROQ_STRUCTURED_MODE
+        value: json_schema
+      - key: GROQ_MAX_OUTPUT_TOKENS
+        value: "4000"
+      # Gentle settings for low per-minute token limits.
+      - key: POST_CONCURRENCY
+        value: "1"
+      - key: GROQ_MAX_CONCURRENCY
+        value: "1"
+      - key: LLM_MAX_RETRIES
+        value: "6"
+      - key: CAMPAIGN_SOFT_TIME_LIMIT_SEC
+        value: "1800"
+      - key: CAMPAIGN_HARD_TIME_LIMIT_SEC
+        value: "1860"
+      - key: STUCK_JOB_MINUTES
+        value: "35"
+      - key: SSE_MAX_DURATION_SEC
+        value: "1900"
+
+      # ---- object storage (Supabase Storage S3 endpoint, or Cloudflare R2 / AWS S3)
+      - key: S3_ENDPOINT
+        sync: false # https://<project-ref>.storage.supabase.co/storage/v1/s3
+      - key: S3_REGION
+        sync: false # shown on the Supabase S3 settings page
+      - key: S3_BUCKET
+        value: planner
+      - key: S3_ACCESS_KEY
+        sync: false
+      - key: S3_SECRET_KEY
+        sync: false
+      # A small instance renders PDFs slowly; keep them inline within the proxy timeout.
+      - key: PDF_SYNC_TIMEOUT_SEC
+        value: "60"
+
+  - type: keyvalue
+    name: campaign-planner-redis
+    region: singapore
+    plan: free
+    # A job queue must never lose keys to eviction.
+    maxmemoryPolicy: noeviction
+    # Internal connections only.
+    ipAllowList: []

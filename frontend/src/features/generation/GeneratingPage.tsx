@@ -168,14 +168,16 @@ export default function GeneratingPage() {
           <div className="grid gap-2 sm:grid-cols-2">
             {stream.partials.slice(-4).map((p, i) => (
               <div
-                key={`${p.post_id ?? i}`}
+                key={`${p.id ?? i}`}
                 className="rounded-card border border-border bg-surface p-3 text-small shadow-card"
               >
                 <Badge variant="teal" className="mb-1">
                   {p.type}
                 </Badge>
                 <p className="text-text-muted truncate">
-                  {p.post_id ? `Generated post ${p.post_id.slice(0, 8)}…` : 'Strategy ready'}
+                  {p.type === 'post' && p.id
+                    ? `Generated post ${p.id.slice(0, 8)}…`
+                    : `${p.type === 'calendar' ? 'Calendar' : 'Strategy'} ready`}
                 </p>
               </div>
             ))}

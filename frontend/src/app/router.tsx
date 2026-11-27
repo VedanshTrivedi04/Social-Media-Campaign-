@@ -14,6 +14,7 @@ const SignupPage = lazy(() => import('@/features/auth/SignupPage'));
 const ForgotPasswordPage = lazy(() => import('@/features/auth/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('@/features/auth/ResetPasswordPage'));
 const VerifyEmailPage = lazy(() => import('@/features/auth/VerifyEmailPage'));
+const OAuthCallbackPage = lazy(() => import('@/features/auth/OAuthCallbackPage'));
 
 const DashboardPage = lazy(() => import('@/features/dashboard/DashboardPage'));
 const BrandsListPage = lazy(() => import('@/features/brand-kit/BrandsListPage'));
@@ -54,6 +55,7 @@ export const router = createBrowserRouter([
       { path: '/reset-password', element: <ResetPasswordPage /> },
       { path: '/verify-email', element: <VerifyEmailPage /> },
       { path: '/verify', element: <VerifyEmailPage /> },
+      { path: '/auth/callback', element: <OAuthCallbackPage /> },
       ...(import.meta.env.DEV ? [{ path: '/dev/ui', element: <UiGalleryPage /> }] : []),
       {
         path: '/app',

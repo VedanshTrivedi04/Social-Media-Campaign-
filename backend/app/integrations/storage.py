@@ -50,7 +50,15 @@ class S3Storage:
             region_name=settings.s3_region,
             aws_access_key_id=settings.s3_access_key,
             aws_secret_access_key=settings.s3_secret_key.get_secret_value(),
-            config=Config(signature_version="s3v4", s3={"addressing_style": "path"}),
+            config=Config(
+                signature_version="s3v4",
+                s3={"addressing_style": "path"},
+                # Newer boto3 adds checksum headers by default, which S3-compatible
+                # services (Supabase, R2) may reject and presigned browser uploads
+                # cannot supply.
+                request_checksum_calculation="when_required",
+                response_checksum_validation="when_required",
+            ),
         )
 
     def presign_put(self, key: str, content_type: str, size: int, ttl: int) -> str:

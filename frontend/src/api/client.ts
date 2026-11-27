@@ -3,10 +3,11 @@ import type { paths } from './schema';
 import { parseApiError } from './errors';
 import { useAuthStore } from '@/stores/authStore';
 
-export const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(
-  /\/$/,
-  '',
-);
+// In production the API is served from this same origin (vercel.mjs proxies /api to it),
+// which keeps the SameSite=Lax refresh cookie first-party.
+const defaultBaseUrl = import.meta.env.DEV ? 'http://localhost:8000' : window.location.origin;
+
+export const API_BASE_URL = (import.meta.env.VITE_API_URL || defaultBaseUrl).replace(/\/$/, '');
 
 let refreshPromise: Promise<string | null> | null = null;
 
