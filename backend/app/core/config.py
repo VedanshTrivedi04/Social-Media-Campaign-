@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from typing import Literal
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -12,9 +12,24 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 Provider = Literal["claude", "openai", "gemini", "groq"]
 EmbeddingProvider = Literal["openai", "gemini"]
 
+DEFAULT_API_BASE_URL = "http://localhost:8000"
+
 # Only acceptable outside production; `validate_runtime` rejects them in prod.
 DEV_JWT_SECRET = "dev-only-insecure-jwt-secret-change-me-0123456789"  # noqa: S105
 DEV_S3_CREDENTIAL = "minioadmin"
+
+
+def _encode_password(location: str) -> str:
+    """Percent-encode characters such as `@ # / ?` in a pasted password.
+
+    The last `@` separates the credentials from the host. `%` is left alone so that a
+    password which is already encoded is not encoded twice.
+    """
+    credentials, at, host = location.rpartition("@")
+    if not at:
+        return location
+    user, colon, password = credentials.partition(":")
+    return f"{user}{colon}{quote(password, safe='%!$&()*+,;=-._~')}@{host}"
 
 
 def normalise_database_url(url: str) -> str:
@@ -26,7 +41,7 @@ def normalise_database_url(url: str) -> str:
     scheme, separator, rest = url.partition("://")
     if not separator or scheme not in ("postgres", "postgresql", "postgresql+asyncpg"):
         return url
-    parts = urlsplit(f"postgresql+asyncpg://{rest}")
+    parts = urlsplit(f"postgresql+asyncpg://{_encode_password(rest)}")
     query = dict(parse_qsl(parts.query, keep_blank_values=True))
     if mode := query.pop("sslmode", ""):
         query.setdefault("ssl", mode)
@@ -52,7 +67,9 @@ class Settings(BaseSettings):
     app_env: Literal["dev", "test", "staging", "prod"] = "dev"
     debug: bool = False
     log_level: str = "INFO"
-    api_base_url: str = "http://localhost:8000"
+    api_base_url: str = DEFAULT_API_BASE_URL
+    # Set by Render itself; used as the public API URL when API_BASE_URL is not given.
+    render_external_url: str = ""
     frontend_url: str = "http://localhost:5173"
     cors_origins: str = "http://localhost:5173"
 
@@ -136,7 +153,9 @@ class Settings(BaseSettings):
     image_model: str = ""
     image_size: str = "1024x1024"
 
-    # --- object storage ---
+    # --- file storage ---
+    # "database" keeps files in PostgreSQL; "s3" uses an S3-compatible service.
+    storage_backend: Literal["database", "s3"] = "database"
     s3_endpoint: str = "http://localhost:9000"
     s3_public_endpoint: str = ""
     s3_region: str = "us-east-1"
@@ -189,6 +208,12 @@ class Settings(BaseSettings):
     @classmethod
     def blank_fallback_means_none(cls, value: object) -> object:
         return None if value == "" else value
+
+    @model_validator(mode="after")
+    def resolve_api_base_url(self) -> Settings:
+        if self.api_base_url in ("", DEFAULT_API_BASE_URL):
+            self.api_base_url = self.render_external_url or DEFAULT_API_BASE_URL
+        return self
 
     @model_validator(mode="after")
     def resolve_database_url(self) -> Settings:
@@ -268,7 +293,8 @@ class Settings(BaseSettings):
             problems.append("JWT_SECRET must be a unique value of at least 32 characters")
         if not self.cookie_secure:
             problems.append("COOKIE_SECURE must be true")
-        if DEV_S3_CREDENTIAL in (self.s3_access_key, self.s3_secret_key.get_secret_value()):
+        credentials = (self.s3_access_key, self.s3_secret_key.get_secret_value())
+        if self.storage_backend == "s3" and DEV_S3_CREDENTIAL in credentials:
             problems.append("S3_ACCESS_KEY/S3_SECRET_KEY must not use development defaults")
         if "*" in self.cors_origin_list:
             problems.append("CORS_ORIGINS must not contain '*'")

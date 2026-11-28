@@ -1,13 +1,13 @@
 # Deploying: backend on Render, frontend on Vercel
 
 This sets up a **test deployment** (`APP_ENV=staging`) on free plans, using Groq for AI and
-Supabase for the database and file storage.
+Supabase PostgreSQL for the database and uploaded files. No S3 or other object storage is needed.
 
 ```
 Browser ──> Vercel (React app) ── /api/* proxied ──> Render web service ──> Supabase Postgres
-   └──────── file uploads/downloads (signed URLs) ───────> Supabase Storage      │
-                                                         (API + worker) ──> Render Key Value
-                                                                        └─> Groq
+   └── file uploads/downloads (signed links) ──────> (API + worker)         (data + files)
+                                                         ├──> Render Key Value
+                                                         └──> Groq
 ```
 
 The browser only calls the Vercel domain for the API. This is required: the login cookie is
@@ -19,20 +19,17 @@ The browser only calls the Vercel domain for the API. This is required: the logi
 - Commit and push this repository to GitHub. Render and Vercel deploy what is on GitHub.
 - Never commit `.env` files. They are git-ignored.
 
-## 1. Supabase: database and storage
+## 1. Supabase: database
 
 Use a project dedicated to this app: the migrations create tables such as `users` and
-`campaigns` in the `public` schema.
+`campaigns` in the `public` schema. No bucket or S3 keys are needed.
 
-1. **Database:** press **Connect** and copy the **Session pooler** string (port 5432). Put
-   your database password into it. URL-encode special characters (`@` is `%40`, `#` is
-   `%23`, `:` is `%3A`, `/` is `%2F`). Do not use the direct `db.<ref>.supabase.co` address:
-   it is IPv6 by default.
-2. **Bucket:** Storage → New bucket → name it `planner` and keep it **private**.
-3. **S3 access keys:** open
-   [Storage S3 settings](https://supabase.com/dashboard/project/_/storage/s3). Note the
-   endpoint (`https://<ref>.storage.supabase.co/storage/v1/s3`) and region, then create an
-   access key. These keys bypass row level security, so they belong only in Render.
+1. Press **Connect** and copy the **Session pooler** connection string (port 5432). It looks
+   like `postgresql://postgres.<ref>:[YOUR-PASSWORD]@aws-0-<region>.pooler.supabase.com:5432/postgres`.
+2. Replace `[YOUR-PASSWORD]`, including the brackets, with your database password. Special
+   characters can be pasted as they are.
+3. Do **not** use the "Direct connection" string (`db.<ref>.supabase.co`). It is IPv6 by
+   default and Render usually cannot reach it.
 
 Tables are created automatically when the backend first starts.
 
@@ -48,11 +45,8 @@ Tables are created automatically when the backend first starts.
 | Variable | Value |
 | --- | --- |
 | `FRONTEND_URL`, `CORS_ORIGINS` | `https://<your-app>.vercel.app` (no trailing slash) |
-| `API_BASE_URL` | `https://<your-service>.onrender.com` |
 | `EXTERNAL_DATABASE_URL` | the Session pooler string |
 | `GROQ_API_KEY` | your Groq key |
-| `S3_ENDPOINT`, `S3_REGION` | from the Supabase S3 settings |
-| `S3_ACCESS_KEY`, `S3_SECRET_KEY` | the key pair you created |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | leave blank to disable Google sign-in |
 
 `JWT_SECRET` is generated for you, and `REDIS_URL` is wired to the Key Value instance.
@@ -86,8 +80,9 @@ The first start runs the database migrations and creates the plans.
 ## 4. Connect the two
 
 In Render → your service → **Environment**, set `FRONTEND_URL` and `CORS_ORIGINS` to the
-real Vercel production URL, and `API_BASE_URL` to the real Render URL. Save; Render
-redeploys.
+real Vercel production URL. Save; Render redeploys. File links use the service's own
+address, which Render provides. Set `API_BASE_URL` only if you add a custom domain; if you
+entered a guessed value earlier, delete it.
 
 ## 5. Test it
 
@@ -98,11 +93,8 @@ redeploys.
 4. While it generates, reload the page: you should stay signed in and progress should
    resume. This confirms the cookie and the proxy work.
 5. Export CSV and PDF.
-6. **Upload a logo.** This is the one thing that could not be tested without your accounts:
-   the browser uploads straight to Supabase. If the browser console shows a CORS error,
-   or the confirm step rejects the file, use Cloudflare R2 instead: set the `S3_*`
-   variables to R2 values with `S3_REGION=auto`, and add a bucket CORS rule allowing `PUT`
-   and `GET` from your Vercel URL with the `Content-Type` header.
+6. **Upload a logo** and check that it appears. If the browser reports a CORS error, make
+   sure `CORS_ORIGINS` is exactly the Vercel address.
 
 ## What to expect on the free plan
 
@@ -119,6 +111,10 @@ redeploys.
   only a one-brand, one-post eval has.
 - **Key Value** is not persisted. A restart can drop queued jobs; they are refunded after
   60 minutes.
+- **Files use database space.** Logos, images and background PDF exports count towards the
+  Supabase database quota, and finished exports are not removed automatically. To move to
+  Cloudflare R2 or S3 later, set `STORAGE_BACKEND=s3` and the `S3_*` variables. Files
+  already stored in the database are not migrated.
 - **Voice samples** need an embeddings provider, which Groq does not offer. To enable them,
   add `OPENAI_API_KEY` and `OPENAI_EMBEDDING_MODEL`. Everything else works without it.
 - **Preview deployments** on Vercel use the same backend and database as production.

@@ -32,8 +32,6 @@ services:
         sync: false # https://<your-app>.vercel.app
       - key: CORS_ORIGINS
         sync: false # same value as FRONTEND_URL
-      - key: API_BASE_URL
-        sync: false # https://<this-service>.onrender.com
 
       # ---- data
       - key: EXTERNAL_DATABASE_URL
@@ -97,17 +95,9 @@ services:
       - key: SSE_MAX_DURATION_SEC
         value: "1900"
 
-      # ---- object storage (Supabase Storage S3 endpoint, or Cloudflare R2 / AWS S3)
-      - key: S3_ENDPOINT
-        sync: false # https://<project-ref>.storage.supabase.co/storage/v1/s3
-      - key: S3_REGION
-        sync: false # shown on the Supabase S3 settings page
-      - key: S3_BUCKET
-        value: planner
-      - key: S3_ACCESS_KEY
-        sync: false
-      - key: S3_SECRET_KEY
-        sync: false
+      # ---- files (logos, images, exports) are kept in the same PostgreSQL database
+      - key: STORAGE_BACKEND
+        value: database
       # A small instance renders PDFs slowly; keep them inline within the proxy timeout.
       - key: PDF_SYNC_TIMEOUT_SEC
         value: "60"

@@ -124,6 +124,11 @@ async def test_retry_waits_for_retry_after_up_to_the_cap(asked: float, waited: f
             "postgresql+asyncpg://u:p@localhost:5433/db",
         ),
         ("sqlite:///x", "sqlite:///x"),
+        (
+            "postgresql://postgres.abc:p@ss#w/rd?@aws-0.pooler.supabase.com:5432/postgres",
+            "postgresql+asyncpg://postgres.abc:p%40ss%23w%2Frd%3F@aws-0.pooler.supabase.com:5432"
+            "/postgres?ssl=require",
+        ),
     ],
 )
 def test_database_url_normalisation(given: str, expected: str) -> None:

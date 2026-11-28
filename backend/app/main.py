@@ -47,7 +47,7 @@ def create_app(settings: Settings | None = None, resources: Resources | None = N
         CORSMiddleware,
         allow_origins=config.cors_origin_list,
         allow_credentials=True,
-        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type", "X-Request-ID", "Last-Event-ID"],
         expose_headers=["X-Request-ID", "Retry-After", "Content-Disposition"],
     )

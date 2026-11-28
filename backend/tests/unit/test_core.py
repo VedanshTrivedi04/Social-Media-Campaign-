@@ -34,6 +34,7 @@ PRODUCTION: dict[str, Any] = {
     "openai_model_strong": "m3",
     "openai_model_fast": "m4",
     "openai_embedding_model": "e",
+    "storage_backend": "s3",
     "s3_access_key": "real",
     "s3_secret_key": "real-secret",
     "razorpay_key_id": "k",
@@ -78,6 +79,7 @@ def test_production_refuses_to_boot(override: dict[str, Any], message: str) -> N
 STAGING: dict[str, Any] = {
     "app_env": "staging",
     "jwt_secret": "y" * 44,
+    "storage_backend": "s3",
     "s3_access_key": "real",
     "s3_secret_key": "real-secret",
     "cors_origins": "https://app.example.com",
@@ -108,6 +110,23 @@ async def test_api_responses_are_never_cacheable(world: World) -> None:
     api = await world.call("GET", "/health", status=200)
     assert api.headers["cache-control"] == "no-store"
     assert "cache-control" not in (await world.client.get("/docs")).headers
+
+
+@pytest.mark.parametrize("environment", ["staging", "prod"])
+def test_database_storage_needs_no_s3_settings(environment: str) -> None:
+    values = PRODUCTION if environment == "prod" else STAGING
+    without_s3 = {k: v for k, v in values.items() if not k.startswith(("s3_", "storage_"))}
+    assert Settings(_env_file=None, **without_s3).storage_backend == "database"
+
+
+def test_public_api_url_comes_from_render_unless_given() -> None:
+    from_render = make_settings(render_external_url="https://api.onrender.com")
+    assert from_render.api_base_url == "https://api.onrender.com"
+    explicit = make_settings(
+        api_base_url="https://api.example.com", render_external_url="https://x.onrender.com"
+    )
+    assert explicit.api_base_url == "https://api.example.com"
+    assert make_settings().api_base_url == "http://localhost:8000"
 
 
 def test_settings_helpers() -> None:

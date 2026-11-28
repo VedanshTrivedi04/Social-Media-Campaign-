@@ -16,6 +16,7 @@ from app.ai.factory import build_llm_client
 from app.ai.scraper import SafeFetcher
 from app.core.config import Settings
 from app.db.session import SessionFactory, create_engine, create_session_factory
+from app.integrations.database_storage import DatabaseStorage
 from app.integrations.dispatch import CeleryDispatcher, Dispatcher
 from app.integrations.email import EmailSender, build_email_sender
 from app.integrations.google_oauth import AuthlibGoogleOAuth, GoogleOAuth
@@ -39,6 +40,12 @@ class Resources:
     google: GoogleOAuth
 
 
+def build_storage(settings: Settings, sessions: SessionFactory) -> Storage:
+    if settings.storage_backend == "s3":
+        return S3Storage(settings)
+    return DatabaseStorage(settings, sessions)
+
+
 @asynccontextmanager
 async def build_resources(settings: Settings, *, pooled: bool = True) -> AsyncIterator[Resources]:
     engine = create_engine(settings, pooled=pooled)
@@ -50,7 +57,7 @@ async def build_resources(settings: Settings, *, pooled: bool = True) -> AsyncIt
             settings=settings,
             sessions=sessions,
             redis=redis,
-            storage=S3Storage(settings),
+            storage=build_storage(settings, sessions),
             email=build_email_sender(settings),
             dispatcher=CeleryDispatcher(),
             razorpay=SdkRazorpayGateway(settings),

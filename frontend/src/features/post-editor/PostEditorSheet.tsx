@@ -97,37 +97,41 @@ export function PostEditorSheet({ postId, campaignId, open, onClose }: PostEdito
   const [restoreTarget, setRestoreTarget] = useState<number | null>(null);
 
   const jobStream = useJobStream(activeJobId);
-  const debouncedPayload = useDebounce(
-    dirty ? { captions, ctas, hashtags, postTime } : null,
-    800,
-  );
+  const { mutate: mutatePost } = updatePost;
+  const payloadJson = dirty ? JSON.stringify({ captions, ctas, hashtags, postTime }) : '';
+  const debouncedPayloadJson = useDebounce(payloadJson, 800);
 
   useEffect(() => {
     const post = postQuery.data;
-    if (!post) return;
+    if (!post || dirty) return;
     setPostTime(post.post_time.slice(0, 5));
     if (post.content) {
       setCaptions(post.content.captions);
       setCtas(post.content.ctas);
       setHashtags(post.content.hashtags);
     }
-    setDirty(false);
-  }, [postQuery.data]);
+  }, [postQuery.data, dirty]);
 
   useEffect(() => {
-    if (!debouncedPayload || !dirty) return;
+    if (!debouncedPayloadJson) return;
+    const parsed = JSON.parse(debouncedPayloadJson) as {
+      captions: Caption[];
+      ctas: CTA[];
+      hashtags: string[];
+      postTime: string;
+    };
     setSavedLabel('saving');
-    updatePost.mutate(
+    mutatePost(
       {
         postId,
         body: {
-          post_time: `${debouncedPayload.postTime}:00`,
+          post_time: `${parsed.postTime}:00`,
           content:
-            debouncedPayload.captions.length === 3 && debouncedPayload.ctas.length === 3
+            parsed.captions.length === 3 && parsed.ctas.length === 3
               ? {
-                  captions: debouncedPayload.captions,
-                  ctas: debouncedPayload.ctas,
-                  hashtags: debouncedPayload.hashtags,
+                  captions: parsed.captions,
+                  ctas: parsed.ctas,
+                  hashtags: parsed.hashtags,
                 }
               : undefined,
         },
@@ -140,7 +144,7 @@ export function PostEditorSheet({ postId, campaignId, open, onClose }: PostEdito
         onError: () => setSavedLabel('idle'),
       },
     );
-  }, [debouncedPayload, dirty, postId, updatePost]);
+  }, [debouncedPayloadJson, postId, mutatePost]);
 
   useEffect(() => {
     if (jobStream.status === 'succeeded') {

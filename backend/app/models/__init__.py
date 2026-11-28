@@ -13,6 +13,7 @@ from app.models.campaign import (
     PostContentVersion,
 )
 from app.models.job import GenerationJob, LLMCall
+from app.models.stored_file import StoredFile
 from app.models.template import Template
 from app.models.user import EmailToken, RefreshToken, User
 
@@ -37,6 +38,7 @@ __all__ = [
     "PostContentVersion",
     "Product",
     "RefreshToken",
+    "StoredFile",
     "Subscription",
     "Template",
     "User",

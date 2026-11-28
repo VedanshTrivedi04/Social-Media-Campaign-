@@ -236,6 +236,9 @@ Choices made where the specification did not settle a point.
 - The reaper also fails jobs left queued for 60 minutes.
 
 **Security and platform**
+- Files are stored in PostgreSQL by default (`STORAGE_BACKEND=database`), served through
+  signed 15-minute links that mirror presigned URLs. `STORAGE_BACKEND=s3` uses object
+  storage instead; local compose does this with MinIO.
 - `APP_ENV=staging` is for a public test deployment: unique secrets, secure cookies and no
   debug are enforced, while billing, email delivery and live models stay optional.
 - The frontend host proxies `/api` to the backend, so the refresh cookie stays

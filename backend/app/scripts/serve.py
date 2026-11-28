@@ -36,6 +36,7 @@ def run_web() -> None:
         host="0.0.0.0",  # noqa: S104 - the container must accept the platform's traffic
         port=int(os.environ.get("PORT", "8000")),
         proxy_headers=True,
+        access_log=False,
     )
 
 

@@ -14,6 +14,8 @@ from app.integrations.storage import S3Storage
 async def main(attempts: int = 30) -> None:
     settings = get_settings()
     configure_logging(settings.log_level)
+    if settings.storage_backend != "s3":
+        return
     storage = S3Storage(settings)
     for attempt in range(1, attempts + 1):
         try:
