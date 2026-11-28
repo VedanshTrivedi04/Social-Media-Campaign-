@@ -65,17 +65,19 @@ The first start runs the database migrations and creates the plans.
 
 1. **Add New** → **Project** → import the repository.
 2. Set **Root Directory** to `frontend`. Leave the build settings alone;
-   [frontend/vercel.mjs](frontend/vercel.mjs) provides them.
-3. Add environment variables:
+   [frontend/vercel.json](frontend/vercel.json) provides them.
+3. The backend address is written in `vercel.json`, in the `/api` rewrite. If your Render
+   URL changes, edit it there, commit and push. Check it carefully: login details are sent
+   to whatever host it names.
+4. Environment variables are all optional:
 
 | Variable | Value |
 | --- | --- |
-| `BACKEND_URL` | `https://<your-service>.onrender.com`. **Required**; the build fails without it. |
 | `VITE_API_URL` | **Do not set it.** The app must call its own domain. |
-| `VITE_RAZORPAY_KEY_ID` | optional, only when billing is configured |
+| `VITE_RAZORPAY_KEY_ID` | only when billing is configured |
 | `VITE_SENTRY_DSN`, `VITE_POSTHOG_KEY` | optional |
 
-4. Deploy. If you later change `BACKEND_URL`, redeploy: it is read at build time.
+5. Deploy.
 
 ## 4. Connect the two
 
@@ -149,7 +151,7 @@ Free plans are not suited to production. Do all of the following.
 | --- | --- |
 | Deploy log: `Refusing to start in staging: ...` | The message names the setting to fix. |
 | Deploy log: connection or password error | Wrong pooler string, or the password is not URL-encoded. |
-| Vercel build: `Set the BACKEND_URL environment variable` | Add `BACKEND_URL` and redeploy. |
+| Vercel: `rewrites[0]` missing required property `destination` | An old `vercel.mjs` is being used. Deploy a commit that has `vercel.json` only. |
 | Signed out after every reload | `VITE_API_URL` is set on Vercel. Remove it and redeploy. |
 | `ROUTER_EXTERNAL_TARGET_ERROR` | Render was waking up and exceeded Vercel's 120 s proxy limit. Retry. |
 | Jobs fail with "The AI service could not complete this request" | Check the Render logs and your Groq limits. If the model rejects JSON schema, set `GROQ_STRUCTURED_MODE=json_object`. |

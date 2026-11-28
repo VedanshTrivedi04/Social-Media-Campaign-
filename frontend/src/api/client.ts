@@ -3,7 +3,7 @@ import type { paths } from './schema';
 import { parseApiError } from './errors';
 import { useAuthStore } from '@/stores/authStore';
 
-// In production the API is served from this same origin (vercel.mjs proxies /api to it),
+// In production the API is served from this same origin (vercel.json proxies /api to it),
 // which keeps the SameSite=Lax refresh cookie first-party.
 const defaultBaseUrl = import.meta.env.DEV ? 'http://localhost:8000' : window.location.origin;
 
